@@ -1,0 +1,62 @@
+{
+  "trained_at": "2026-12-19T07:46:50.962111+00:00",
+  "seed": 42,
+  "n_samples": 5000,
+  "train_size": 4000,
+  "test_size": 1000,
+  "class_distribution": {
+    "normal": 4600,
+    "fraud": 400
+  },
+  "scenario_counts": {
+    "normal": 4462,
+    "scenario_1_high_value_new_device_burst": 160,
+    "normal_edge": 138,
+    "scenario_2_rapid_fan_in_out": 120,
+    "scenario_3_impossible_travel": 120
+  },
+  "feature_names": [
+    "amount",
+    "amount_to_avg_ratio",
+    "txn_count_10m",
+    "txn_count_1h",
+    "is_new_device",
+    "distance_from_home_km",
+    "travel_speed_kmh",
+    "failed_attempts_10m",
+    "hour_of_day"
+  ],
+  "xgb_metrics": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "roc_auc": 1.0,
+    "pr_auc": 1.0,
+    "confusion_matrix": [
+      [
+        920,
+        0
+      ],
+      [
+        0,
+        80
+      ]
+    ],
+    "per_scenario_recall": {
+      "scenario_1_high_value_new_device_burst": 1.0,
+      "scenario_2_rapid_fan_in_out": 1.0,
+      "scenario_3_impossible_travel": 1.0
+    }
+  },
+  "isolation_forest_metrics": {
+    "roc_auc": 1.0,
+    "normal_mean_anomaly_score": 0.0877,
+    "fraud_mean_anomaly_score": 0.9453,
+    "normal_anchor_raw": 0.158171,
+    "anomaly_floor_raw": -0.260157
+  },
+  "calibration": {
+    "normal_anchor_raw": 0.15817083734546478,
+    "anomaly_floor_raw": -0.2601574505407957
+  }
+}

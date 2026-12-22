@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary
+pydantic
+python-dotenv
+google-adk
+xgboost
+scikit-learn
+shap
+networkx
+kafka-python-ng
+pytest
