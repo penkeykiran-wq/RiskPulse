@@ -1,4 +1,5 @@
 import logging
+import os
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -55,13 +56,25 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_raw_frontend_url = os.getenv("FRONTEND_URL", "").strip()
+if _raw_frontend_url and _raw_frontend_url != "*":
+    _cors_origins = [
+        origin.strip().rstrip("/")
+        for origin in _raw_frontend_url.split(",")
+        if origin.strip()
+    ]
+    for _local_origin in ("http://localhost:5173", "http://127.0.0.1:5173"):
+        if _local_origin not in _cors_origins:
+            _cors_origins.append(_local_origin)
+    _allow_credentials = True
+else:
+    _cors_origins = ["*"]
+    _allow_credentials = False
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_credentials=_allow_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )

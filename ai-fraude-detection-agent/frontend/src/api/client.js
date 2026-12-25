@@ -1,7 +1,7 @@
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
-const WS_URL =
-  import.meta.env.VITE_WS_URL ||
-  `${API_BASE.replace(/^http/i, 'ws')}/ws/alerts`
+const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
+const DERIVED_WS_URL = `${API_BASE.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:')}/ws/alerts`
+const WS_URL = import.meta.env.VITE_WS_URL || DERIVED_WS_URL
+const POLL_FALLBACK_INTERVAL_MS = 4000
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -60,14 +60,15 @@ export function triggerDemoScenario(scenarioNumber) {
   })
 }
 
-export function createAlertsSocket({ onMessage, onStatusChange }) {
+export function createAlertsSocket({ onMessage, onStatusChange, onPollAlerts, getFilters }) {
   let ws = null
   let closedByCaller = false
   let retryAttempt = 0
   let reconnectTimer = null
   let pingTimer = null
+  let pollTimer = null
 
-  const clearTimers = () => {
+  const clearWsTimers = () => {
     if (reconnectTimer) {
       clearTimeout(reconnectTimer)
       reconnectTimer = null
@@ -78,6 +79,29 @@ export function createAlertsSocket({ onMessage, onStatusChange }) {
     }
   }
 
+  const stopPollingFallback = () => {
+    if (pollTimer) {
+      clearInterval(pollTimer)
+      pollTimer = null
+    }
+  }
+
+  const startPollingFallback = () => {
+    if (closedByCaller || pollTimer || !onPollAlerts) return
+    pollTimer = setInterval(async () => {
+      if (closedByCaller) return
+      try {
+        const filters = getFilters ? getFilters() : {}
+        const alerts = await fetchAlerts(filters)
+        if (!closedByCaller) {
+          onPollAlerts(alerts)
+        }
+      } catch {
+        // ignore transient poll failures while offline/reconnecting
+      }
+    }, POLL_FALLBACK_INTERVAL_MS)
+  }
+
   const connect = () => {
     if (closedByCaller) return
     onStatusChange?.(retryAttempt === 0 ? 'connecting' : 'reconnecting')
@@ -85,6 +109,7 @@ export function createAlertsSocket({ onMessage, onStatusChange }) {
     try {
       ws = new WebSocket(WS_URL)
     } catch {
+      startPollingFallback()
       scheduleReconnect()
       return
     }
@@ -95,6 +120,7 @@ export function createAlertsSocket({ onMessage, onStatusChange }) {
         return
       }
       retryAttempt = 0
+      stopPollingFallback()
       onStatusChange?.('live')
       pingTimer = setInterval(() => {
         if (ws?.readyState === WebSocket.OPEN) {
@@ -113,12 +139,13 @@ export function createAlertsSocket({ onMessage, onStatusChange }) {
     }
 
     ws.onerror = () => {
-      // let onclose drive reconnection cleanly
+      // let onclose drive reconnection + fallback polling cleanly
     }
 
     ws.onclose = () => {
-      clearTimers()
+      clearWsTimers()
       if (closedByCaller) return
+      startPollingFallback()
       scheduleReconnect()
     }
   }
@@ -135,7 +162,8 @@ export function createAlertsSocket({ onMessage, onStatusChange }) {
 
   return () => {
     closedByCaller = true
-    clearTimers()
+    clearWsTimers()
+    stopPollingFallback()
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
       ws.onopen = null
       ws.onclose = null

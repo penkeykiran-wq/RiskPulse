@@ -134,6 +134,17 @@ export default function App() {
   useEffect(() => {
     const close = createAlertsSocket({
       onStatusChange: setWsStatus,
+      getFilters: () => ({
+        riskLevel: filtersRef.current.riskFilter,
+        status: filtersRef.current.statusFilter,
+      }),
+      onPollAlerts: (polledAlerts) => {
+        setAlerts(polledAlerts)
+        loadStats()
+        if (selectedRef.current) {
+          refreshDetailIfOpen(selectedRef.current)
+        }
+      },
       onMessage: (msg) => {
         if (msg?.event === 'alert_created' && msg.alert) {
           const incoming = msg.alert

@@ -14,8 +14,8 @@ load_dotenv(override=False)
 _RAW_DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql+psycopg2://fraud_user:fraud_pass@localhost:5432/fraud_db",
-)
-# SQLAlchemy 2.1 defaults bare postgresql:// to psycopg (v3), while requirements install psycopg2-binary.
+).strip().strip('"').strip("'")
+# SQLAlchemy 2.1 defaults bare postgres:// / postgresql:// to psycopg (v3), while requirements install psycopg2-binary.
 if _RAW_DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = _RAW_DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
 elif _RAW_DATABASE_URL.startswith("postgresql://"):
